@@ -17,6 +17,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  SALMIAC_ROOT: ..
 
 jobs:
   build:
