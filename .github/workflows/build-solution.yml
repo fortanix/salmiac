@@ -11,6 +11,9 @@ on:
     branches: ["master"]
   pull_request:
     branches: ["master"]
+  merge_group:
+    types: [checks_requested]
+    branches: ["master"]
 
 env:
   CARGO_TERM_COLOR: always
