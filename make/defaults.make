@@ -39,6 +39,11 @@ FREQUENCY ?= smoke ci
 
 TESTS_CONTAINER_DOCKERFILE ?= Dockerfile-salmiac-ub24
 
+# 
+# Default value for ENCLAVE-KERNEL-TAR
+# 
+ENCLAVE-KERNEL-TAR ?= amzn-linux-nbd-v4.tar
+
 #
 # Check that FLAVOR and PLATFORM have valid values.
 #
