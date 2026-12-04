@@ -1,4 +1,6 @@
-FROM fortanix/parent-base-nitro:4.1.0 as nitro-cli
+ARG BASE_IMAGE=fortanix/parent-base-nitro:4.1.0
+
+FROM ${BASE_IMAGE} as nitro-cli
 
 ARG PLATFORM
 ARG FLAVOR
@@ -75,6 +77,7 @@ COPY generated_string_table.py /home/zircon-tests/tests/codegen/python
 RUN chown -R zircon-tests:zircon-tests /home/zircon-tests
 
 # Nitro-cli needs write access to this folder
+RUN mkdir -p /var/log/nitro_enclaves
 RUN chown -R zircon-tests:zircon-tests /var/log/nitro_enclaves
 
 # This ensures that zircon-tests is not asked for a password
