@@ -19,16 +19,16 @@ get_image_tag() {
 artifacts_dir="${repo_root}/artifacts"
 
 mkdir -p "${artifacts_dir}/${SALMIAC_PLATFORM}"
-images_file="${artifacts_dir}/docker_images"
+images_file="${artifacts_dir}/${SALMIAC_PLATFORM}.docker_images"
 rm -f "${images_file}"
 
-pushd docker
+pushd "${repo_root}"/docker
+# Option to skip building the enclave-base image if you have already built it for another platform
 if [ "${SKIP_ENCLAVE_BASE}" != "true" ]; then
   ENCLAVE_TAG=$(get_image_tag enclave-base/tag)
-  export ENCLAVE_TAG
-  ENCLAVE_IMAGE_NAME="${ENCLAVE_IMAGE:-enclave-base}"
+  ENCLAVE_IMAGE_NAME="${ENCLAVE_IMAGE_NAME:-enclave-base}"
   export ENCLAVE_IMAGE="${ENCLAVE_IMAGE_NAME}:${ENCLAVE_TAG}"
-  docker build --no-cache -t "${ENCLAVE_IMAGE}" -t "${ENCLAVE_IMAGE_NAME}:latest" ./enclave-base
+  docker build --no-cache enclave-base -t "${ENCLAVE_IMAGE}" -t "${ENCLAVE_IMAGE_NAME}:latest"
   echo "$ENCLAVE_IMAGE" >> "$images_file"
   if [ "${SKIP_ENCLAVE_BASE}" != "true" ]; then
     docker save "$ENCLAVE_IMAGE" -o "${artifacts_dir}/enclave-base.tar"
@@ -38,35 +38,31 @@ fi
 case "$SALMIAC_PLATFORM" in
   nitro)
     PARENT_TAG=$(get_image_tag nitro/parent-base/tag)
-    export PARENT_TAG
-    PARENT_IMAGE_NAME="${PARENT_IMAGE:-parent-base-nitro}"
+    PARENT_IMAGE_NAME="${PARENT_IMAGE_NAME:-parent-base-nitro}"
     export PARENT_IMAGE="${PARENT_IMAGE_NAME}:${PARENT_TAG}"
-    docker build --no-cache --build-context common-build-context=./common-build-context -t "$PARENT_IMAGE" -t "${PARENT_IMAGE_NAME}:latest" nitro/parent-base/
+    docker build --no-cache nitro/parent-base --build-context common-build-context=./common-build-context -t "$PARENT_IMAGE" -t "${PARENT_IMAGE_NAME}:latest"
     echo "$PARENT_IMAGE" >> "$images_file"
-    popd
     docker save "$PARENT_IMAGE" -o "${artifacts_dir}/nitro/parent-base.tar"
     ;;
-  snp | tdx | simulator)
+  snp | tdx )
     PARENT_TAG=$(get_image_tag qemu/parent-base/tag)
-    export PARENT_TAG
-    PARENT_IMAGE_NAME="${PARENT_IMAGE:-parent-base-${SALMIAC_PLATFORM}}"
+    PARENT_IMAGE_NAME="${PARENT_IMAGE_NAME:-parent-base-${SALMIAC_PLATFORM}}"
     export PARENT_IMAGE="${PARENT_IMAGE_NAME}:${PARENT_TAG}"
     echo "$PARENT_IMAGE" >> "$images_file"
     docker build --no-cache qemu/parent-base --build-context common-build-context=./common-build-context -t "$PARENT_IMAGE" -t "${PARENT_IMAGE_NAME}:latest"
     docker save "$PARENT_IMAGE" -o "${artifacts_dir}/${SALMIAC_PLATFORM}/parent-base.tar"
     
+    # Option to skip building the enclave-base-gpu image if you have already built it for another platform
     if [[ "${SKIP_ENCLAVE_BASE_GPU}" != "true" ]]; then
       ENCLAVE_GPU_TAG=$(get_image_tag enclave-base-gpu/tag)
-      export ENCLAVE_GPU_TAG
-      ENCLAVE_GPU_IMAGE_NAME="${ENCLAVE_GPU_IMAGE:-enclave-base-gpu}"
+      ENCLAVE_GPU_IMAGE_NAME="${ENCLAVE_GPU_IMAGE_NAME:-enclave-base-gpu}"
       export ENCLAVE_GPU_IMAGE="${ENCLAVE_GPU_IMAGE_NAME}:${ENCLAVE_GPU_TAG}"
       cp -a "staging/${SALMIAC_PLATFORM}/kernel_enabled_gpu/nvidia-artifacts.tar.gz" common-build-context/.
       docker build --no-cache enclave-base-gpu --build-context common-build-context=./common-build-context -t "$ENCLAVE_GPU_IMAGE" -t "${ENCLAVE_GPU_IMAGE_NAME}:latest"
       echo "$ENCLAVE_GPU_IMAGE" >> "$images_file"
-      popd
-      docker save "$ENCLAVE_GPU_IMAGE" -o "${artifacts_dir}/${SALMIAC_PLATFORM}/enclave-base-gpu.tar"
-    else
-      popd
+      docker save "$ENCLAVE_GPU_IMAGE" -o "${artifacts_dir}/enclave-base-gpu.tar"
     fi
     ;;
 esac
+
+popd

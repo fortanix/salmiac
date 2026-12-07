@@ -28,8 +28,9 @@ jobs:
 
       - name: Build docker images
         run: |
-          platforms=("nitro" "tdx")
+          platforms=("nitro" "tdx" "snp")
           for platform in "${platforms[@]}"; do
-            echo $platform
+            echo "Building for platform ${platform}..."
+            # Skips building enclave-base-gpu due to private artifact requirements to build
             SALMIAC_PLATFORM="${platform}" SKIP_ENCLAVE_BASE_GPU=true ./scripts/build-base-images.sh
           done
