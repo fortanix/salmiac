@@ -159,10 +159,10 @@ pub async fn run(args: PlatformConversionRequest) -> Result<PlatformConversionRe
 }
 
 async fn run0(
-    conversion_request: PlatformConversionRequest,
+    mut conversion_request: PlatformConversionRequest,
     images_to_clean_snd: Sender<ImageToClean>,
 ) -> Result<PlatformConversionResponse> {
-    validate_request(&conversion_request.request)?;
+    validate_request(&mut conversion_request.request)?;
 
     let mut parent_image = env::var("PARENT_IMAGE").ok();
     if let Some(s) = &parent_image {
@@ -301,7 +301,7 @@ async fn run0(
     create_response(&result.image, image_result)
 }
 
-fn validate_request(request: &ConversionRequest) -> Result<()> {
+fn validate_request(request: &mut ConversionRequest) -> Result<()> {
     if request.input_image.name == request.output_image.name {
         return Err(ConverterError {
             message: "Input and output images must be different".to_string(),
@@ -342,13 +342,8 @@ fn validate_request(request: &ConversionRequest) -> Result<()> {
         });
     }
 
-    if let Some(c) = &request.converter_options.ccm_configuration {
-        if url::Url::parse(&c.ccm_url).is_err() {
-            return Err(ConverterError {
-                message: "CcmConfiguration:ccm_url is not a valid url".to_string(),
-                kind: ConverterErrorKind::BadCcmConfiguration,
-            });
-        }
+    if let Some(c) = &mut request.converter_options.ccm_configuration {
+        c.ccm_url = validate_and_fix_ccm_url(&c.ccm_url)?;
     }
 
     if let Some(d) = &request.converter_options.dsm_configuration {
@@ -403,6 +398,34 @@ fn validate_request(request: &ConversionRequest) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn validate_and_fix_ccm_url(ccm_url: &str) -> Result<String> {
+    let prefixed_url = if ccm_url.contains("://") {
+        ccm_url.to_string()
+    } else {
+        format!("https://{}", ccm_url)
+    };
+
+    let url = url::Url::parse(&prefixed_url).map_err(|_| ConverterError {
+        message: "CcmConfiguration.ccm_url is not a valid URL".to_string(),
+        kind: ConverterErrorKind::BadCcmConfiguration,
+    })?;
+    if url.scheme() != "https"
+        || url.host_str().is_none()
+        || url.path() != "/"
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || url.password().is_some()
+        || !url.username().is_empty()
+    {
+        return Err(ConverterError {
+            message: "CcmConfiguration.ccm_url must a https url with only a host and optional port"
+                .to_string(),
+            kind: ConverterErrorKind::BadCcmConfiguration,
+        });
+    }
+    Ok(prefixed_url)
 }
 
 fn create_user_program_config(
@@ -763,7 +786,7 @@ mod tests {
 
     #[test]
     fn validate_converter_request_same_input_output_image_name() -> () {
-        let request = ConversionRequest {
+        let mut request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "sample-image".to_string(),
                 auth_config: None,
@@ -789,7 +812,7 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -801,7 +824,7 @@ mod tests {
 
     #[test]
     fn validate_converter_request_correct_key_param() -> () {
-        let request = ConversionRequest {
+        let mut request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "input-image".to_string(),
                 auth_config: None,
@@ -836,13 +859,13 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_ok());
     }
 
     #[test]
     fn validate_converter_request_incorrect_key_param() -> () {
-        let request = ConversionRequest {
+        let mut request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "input-image".to_string(),
                 auth_config: None,
@@ -877,7 +900,7 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -889,7 +912,7 @@ mod tests {
 
     #[test]
     fn validate_converter_request_unsupported_chain_path() -> () {
-        let request = ConversionRequest {
+        let mut request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "input-image".to_string(),
                 auth_config: None,
@@ -924,7 +947,7 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -942,7 +965,7 @@ mod tests {
             ca_cert: None,
             system: None,
         }];
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -957,30 +980,46 @@ mod tests {
         let mut request = SAMPLE_REQUEST.clone();
 
         // Test 1 - Default config i.e. No ccm config set
-        assert!(validate_request(&request).is_ok());
+        assert!(validate_request(&mut request).is_ok());
 
         // Test 2 - Invalid CCM configuration set
-        request.converter_options.ccm_configuration = Some(CcmConfiguration {
-            ccm_url: "InvalidUrl".to_string(),
-        });
-        let res = validate_request(&request);
-        assert!(res.is_err());
+        let invalid_test_cases = [
+            "",
+            "https://",
+            "ftp://fortanix.com/",
+            "https://fortanix.com/nonRootpath",
+            "ccm.fortanix.com:abc",
+            "https://fortanix.com?query=",
+        ];
+        for input in invalid_test_cases {
+            request.converter_options.ccm_configuration = Some(CcmConfiguration {
+                ccm_url: input.to_string(),
+            });
+            let res = validate_request(&mut request);
+            assert!(res.is_err());
 
-        let converter_error = res.expect_err("");
-        assert_eq!(
-            converter_error.message,
-            "CcmConfiguration:ccm_url is not a valid url"
-        );
-        assert_eq!(
-            converter_error.kind,
-            ConverterErrorKind::BadCcmConfiguration
-        );
+            let converter_error = res.expect_err("");
+            assert_eq!(
+                converter_error.kind,
+                ConverterErrorKind::BadCcmConfiguration
+            );
+        }
 
         // Test 3 - Valid CCM configuration set
-        request.converter_options.ccm_configuration = Some(CcmConfiguration {
-            ccm_url: "https://ccm.sample.fortanix.com:267".to_string(),
-        });
-        assert!(validate_request(&request).is_ok());
+        let valid_test_cases = [
+            "ccm.fortanix.com:443",
+            "https://fortanix.com",
+            "https://armor.fortanix.com:443/",
+            "127.0.0.1:8080",
+            "[::1]",
+        ];
+        for input in valid_test_cases {
+            request.converter_options.ccm_configuration = Some(CcmConfiguration {
+                ccm_url: input.to_string(),
+            });
+
+            assert!(validate_request(&mut request).is_ok());
+        }
     }
 
     #[test]
@@ -988,13 +1027,13 @@ mod tests {
         let mut request = SAMPLE_REQUEST.clone();
 
         // Test 1 - Default config i.e. No dsm config set
-        assert!(validate_request(&request).is_ok());
+        assert!(validate_request(&mut request).is_ok());
 
         // Test 2 - Invalid DSM configuration set
         request.converter_options.dsm_configuration = Some(DsmConfiguration {
             dsm_url: "InvalidUrl".to_string(),
         });
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1011,7 +1050,7 @@ mod tests {
         request.converter_options.dsm_configuration = Some(DsmConfiguration {
             dsm_url: "https://someregion.smartkey.io".to_string(),
         });
-        assert!(validate_request(&request).is_ok());
+        assert!(validate_request(&mut request).is_ok());
     }
 
     #[test]
@@ -1020,7 +1059,7 @@ mod tests {
 
         // Test 1 - allow_cmdline_args is set to Some
         request.converter_options.allow_cmdline_args = Some(true);
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1032,11 +1071,11 @@ mod tests {
 
         // Test 2 - allow_cmdline_args is set to None
         request.converter_options.allow_cmdline_args = None;
-        assert!(validate_request(&request).is_ok());
+        assert!(validate_request(&mut request).is_ok());
 
         // Test 3 - allow_docker_pull_failure is set to false
         request.converter_options.allow_docker_pull_failure = Some(false);
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1048,7 +1087,7 @@ mod tests {
 
         // Test 4 - allow_docker_pull_failure is set to true
         request.converter_options.allow_docker_pull_failure = Some(true);
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1061,7 +1100,7 @@ mod tests {
         // Test 5 - app is set to Some
         request.converter_options.allow_docker_pull_failure = None;
         request.converter_options.app = Some(Value::from("some-app"));
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1074,7 +1113,7 @@ mod tests {
         // Test 6 - java_mode is set to Some
         request.converter_options.app = None;
         request.converter_options.java_mode = Some("oracle-jvm".to_string());
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1094,14 +1133,14 @@ mod tests {
             request
                 .converter_options
                 .enable_overlay_filesystem_persistence = enable_ovelay_fsp;
-            assert!(validate_request(&request).is_ok());
+            assert!(validate_request(&mut request).is_ok());
         }
 
         // Test 2 - enable_overlay_filesystem_persistence as true
         request
             .converter_options
             .enable_overlay_filesystem_persistence = Some(true);
-        let res = validate_request(&request);
+        let res = validate_request(&mut request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
