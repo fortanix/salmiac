@@ -21,7 +21,7 @@ use crate::file_system::{
     run_nbd_client, setup_dm_verity, setup_encrypted_mount, unmount_file_system_nodes,
     unmount_overlay_fs, DMVerityConfig, FileSystemNode, ENCLAVE_FS_OVERLAY_ROOT,
 };
-use api_model::converter::CertificateConfig;
+use api_model::converter::{CcmConfiguration, CertificateConfig};
 use api_model::enclave::EnclaveManifest;
 use async_process::{Child, Command};
 use async_trait::async_trait;
