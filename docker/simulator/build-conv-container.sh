@@ -50,15 +50,11 @@ cp "$artifact_dir/init-debug" "$script_dir/staging/blobs/init-debug"
 cp "$artifact_dir/bzImage" "$script_dir/staging/blobs/bzImage"
 
 pushd "${script_dir}/enclave-base"
-
 ./build.sh
-
 popd
 
 pushd "${script_dir}/parent-base"
-
 ./build.sh
-
 popd
 
 docker save -o "$script_dir/staging/enclave-base.tar" enclave-base-simulator:latest

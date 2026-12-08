@@ -89,7 +89,6 @@ fn get_enclave_env_vars(
         image_env_var_map.insert(key.to_string(), value.to_string());
     }
 
-    // TODO: Implement the conversion-time overrides here
     for (var_name, config) in converter_options_env_vars {
         if let Some(value) = &config.value {
             if config.overrides_input_image {
@@ -101,7 +100,7 @@ fn get_enclave_env_vars(
                     ConverterErrorKind::UnsupportedConfig));
             }
         } else {
-            // No value (unset var), if the image has a value and override is enabled, this is an error
+            // No value (unset var)
             if image_env_var_map.contains_key(var_name) {
                 if config.overrides_input_image {
                     image_env_var_map.remove(var_name);
