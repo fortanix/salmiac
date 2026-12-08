@@ -66,6 +66,7 @@ jobs:
 
       - name: Build Converters
         run: |
+          export SKIP_ENCLAVE_BASE_GPU=true
           ./scripts/build-solution.sh
 
       - name: Run Rust unit tests

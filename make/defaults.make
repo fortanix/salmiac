@@ -32,6 +32,7 @@ endif
 FLAVOR ?= debug
 PLATFORM = nitro
 FREQUENCY ?= smoke ci
+PARENT_BASE_IMAGE ?= parent-base-nitro:latest
 
 #
 # Check that FLAVOR and PLATFORM have valid values.

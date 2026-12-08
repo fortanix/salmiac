@@ -2,6 +2,7 @@
 
 set -eo pipefail
 
+# shellcheck source-path=SCRIPTDIR
 source "$(dirname "${BASH_SOURCE[0]}")/inc.sh"
 
 SALMIAC_PLATFORMS=(
