@@ -15,8 +15,6 @@ if [ -n "$2" ]; then
   cargo_args+=(--features "${2}")
 fi;
 
-source "${scripts_dir}"/build-base-images.sh
-
 pushd "${repo_root}/tools/container-converter"
 cargo build "${cargo_args[@]}"
 popd

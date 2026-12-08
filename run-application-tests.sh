@@ -32,12 +32,10 @@ echo "######### Copying tests container to Nitro VM. ###############"
 scp $SSH_OPTS salmiac-tests-container.tar.gz $SSH_USERNAME_AWS@$VM_ADDRESS:~/salmiac-tests-container.tar.gz
 scp $SSH_OPTS docker-env $SSH_USERNAME_AWS@$VM_ADDRESS:~/docker-env
 
-docker pull $PARENT_IMAGE
 docker save $PARENT_IMAGE -o parent-base.tar.gz
 echo "######### Copying parent base container to Nitro VM. ###############"
 scp $SSH_OPTS parent-base.tar.gz $SSH_USERNAME_AWS@$VM_ADDRESS:~/parent-base.tar.gz
 
-docker pull $ENCLAVE_IMAGE
 docker save $ENCLAVE_IMAGE -o enclave-base.tar.gz
 echo "######### Copying enclave base container to Nitro VM. ###############"
 scp $SSH_OPTS enclave-base.tar.gz $SSH_USERNAME_AWS@$VM_ADDRESS:~/enclave-base.tar.gz

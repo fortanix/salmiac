@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=fortanix/parent-base-nitro:4.1.0
+ARG BASE_IMAGE=parent-base-nitro:latest
 
 FROM ${BASE_IMAGE} as nitro-cli
 
