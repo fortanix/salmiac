@@ -28,7 +28,7 @@ jobs:
 
       - name: Build docker images
         run: |
-          platforms=("nitro" "tdx" "snp")
+          platforms=("nitro" "tdx" "snp" "simulator")
           for platform in "${platforms[@]}"; do
             echo "Building for platform ${platform}..."
             # Skips building enclave-base-gpu due to private artifact requirements to build
