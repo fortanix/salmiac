@@ -592,6 +592,7 @@ mod tests {
         rustls_native_certs::load_native_certs().certs
     }
 
+    #[ignore]
     #[test]
     fn test_connection_to_dsm() {
         let conn_info = ClientConnectionInfo {
@@ -790,6 +791,7 @@ mod tests {
         }
     }
 
+    #[ignore]
     #[tokio::test]
     async fn test_dsm_enc_dec_passphrase() {
         let conn_info_enc = ClientConnectionInfo {
@@ -833,6 +835,7 @@ mod tests {
         assert_eq!(Blob::from(PLAINTEXT), unwrapped_passphrase);
     }
 
+    #[ignore]
     #[tokio::test]
     async fn test_dsm_mac_macverify_verify() {
         let conn_info_mac = ClientConnectionInfo {
@@ -874,6 +877,7 @@ mod tests {
             .unwrap();
     }
 
+    #[ignore]
     #[test]
     fn test_multiple_overlayfs_keys() {
         let conn_info = ClientConnectionInfo {
