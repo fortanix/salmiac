@@ -2,17 +2,19 @@ name: Build Docker Images
 
 on:
   push:
-    branches: ["master"]
+    branches: ["master", "development"]
     paths:
       - "docker/**"
+      - ".github/workflows/build-docker-images.yml"
   pull_request:
-    branches: ["master"]
+    branches: ["master", "development"]
     types:
       - closed
       - opened
       - synchronize
     paths:
       - "docker/**"
+      - ".github/workflows/build-docker-images.yml"
 
 jobs:
   build-docker-images:

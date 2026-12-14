@@ -8,9 +8,11 @@ on:
       OVERLAYFS_UNIT_TEST_API_KEY:
         required: true
   push:
-    branches: ["master"]
+    branches: ["master", "development"]
   pull_request:
-    branches: ["master"]
+    branches: ["master", "development"]
+    paths:
+      - ".github/workflows/build-solution.yml"
   merge_group:
     types: [checks_requested]
     branches: ["master"]
