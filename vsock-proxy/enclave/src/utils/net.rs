@@ -1,6 +1,6 @@
 use crate::app_configuration::EmAppCredentials;
 use crate::utils::tls_client::TlsClient;
-use api_model::converter::CcmConfiguration;
+use api_model::converter_options::CcmConfiguration;
 use em_client::client::Client as EmClient;
 use em_client::models::ApplicationConfigSdkmsCredentials;
 use hyper_v0::client::{Client, Pool};
@@ -76,7 +76,7 @@ mod tests {
     use super::get_hyper_tls_connector;
     use crate::app_configuration::EmAppCredentials;
     use crate::certificate::create_signer_key;
-    use api_model::converter::CcmConfiguration;
+    use api_model::converter_options::CcmConfiguration;
 
     const TIMEOUT: Duration = Duration::from_secs(10);
 

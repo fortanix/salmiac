@@ -9,7 +9,8 @@ use std::ops::Deref;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
-use crate::converter::{CcmConfiguration, CertificateConfig, DsmConfiguration};
+use crate::converter::{CertificateConfig, DsmConfiguration};
+use crate::converter_options::CcmConfiguration;
 
 /// Required information needed to start an enclave
 /// Created by the container-converter and consumed by

@@ -342,10 +342,6 @@ fn validate_request(request: &mut ConversionRequest) -> Result<()> {
         });
     }
 
-    if let Some(c) = &mut request.converter_options.ccm_configuration {
-        c.ccm_url = validate_and_fix_ccm_url(&c.ccm_url)?;
-    }
-
     if let Some(d) = &request.converter_options.dsm_configuration {
         if url::Url::parse(&d.dsm_url).is_err() {
             return Err(ConverterError {
@@ -398,34 +394,6 @@ fn validate_request(request: &mut ConversionRequest) -> Result<()> {
     }
 
     Ok(())
-}
-
-fn validate_and_fix_ccm_url(ccm_url: &str) -> Result<String> {
-    let prefixed_url = if ccm_url.contains("://") {
-        ccm_url.to_string()
-    } else {
-        format!("https://{}", ccm_url)
-    };
-
-    let url = url::Url::parse(&prefixed_url).map_err(|_| ConverterError {
-        message: "CcmConfiguration.ccm_url is not a valid URL".to_string(),
-        kind: ConverterErrorKind::BadCcmConfiguration,
-    })?;
-    if url.scheme() != "https"
-        || url.host_str().is_none()
-        || url.path() != "/"
-        || url.query().is_some()
-        || url.fragment().is_some()
-        || url.password().is_some()
-        || !url.username().is_empty()
-    {
-        return Err(ConverterError {
-            message: "CcmConfiguration.ccm_url must a https url with only a host and optional port"
-                .to_string(),
-            kind: ConverterErrorKind::BadCcmConfiguration,
-        });
-    }
-    Ok(prefixed_url)
 }
 
 fn create_user_program_config(
@@ -696,14 +664,13 @@ pub(crate) async fn run_subprocess<S: AsRef<OsStr> + Debug, A: AsRef<OsStr> + De
 
 #[cfg(test)]
 mod tests {
-    use std::env;
-
     use api_model::converter::{
-        CaCertificateConfig, CcmConfiguration, CertIssuer, CertificateConfig, ConversionRequest,
+        CaCertificateConfig, CertIssuer, CertificateConfig, ConversionRequest,
         ConversionRequestImageInfo, ConverterOptions, DsmConfiguration, KeyType,
     };
     use lazy_static::lazy_static;
     use serde_json::Value;
+    use std::env;
 
     use crate::{preserve_images_list, validate_request, ConverterErrorKind, ImageKind};
 
@@ -981,45 +948,6 @@ mod tests {
 
         // Test 1 - Default config i.e. No ccm config set
         assert!(validate_request(&mut request).is_ok());
-
-        // Test 2 - Invalid CCM configuration set
-        let invalid_test_cases = [
-            "",
-            "https://",
-            "ftp://fortanix.com/",
-            "https://fortanix.com/nonRootpath",
-            "ccm.fortanix.com:abc",
-            "https://fortanix.com?query=",
-        ];
-        for input in invalid_test_cases {
-            request.converter_options.ccm_configuration = Some(CcmConfiguration {
-                ccm_url: input.to_string(),
-            });
-            let res = validate_request(&mut request);
-            assert!(res.is_err());
-
-            let converter_error = res.expect_err("");
-            assert_eq!(
-                converter_error.kind,
-                ConverterErrorKind::BadCcmConfiguration
-            );
-        }
-
-        // Test 3 - Valid CCM configuration set
-        let valid_test_cases = [
-            "ccm.fortanix.com:443",
-            "https://fortanix.com",
-            "https://armor.fortanix.com:443/",
-            "127.0.0.1:8080",
-            "[::1]",
-        ];
-        for input in valid_test_cases {
-            request.converter_options.ccm_configuration = Some(CcmConfiguration {
-                ccm_url: input.to_string(),
-            });
-
-            assert!(validate_request(&mut request).is_ok());
-        }
     }
 
     #[test]

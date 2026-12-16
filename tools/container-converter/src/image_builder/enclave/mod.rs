@@ -44,9 +44,8 @@ use std::ops::Add;
 use std::os::unix::fs as unix_fs;
 use std::path::Path;
 
-use api_model::converter::{
-    CcmConfiguration, CertificateConfig, ConverterOptions, DsmConfiguration,
-};
+use api_model::converter::{CertificateConfig, ConverterOptions, DsmConfiguration};
+use api_model::converter_options::CcmConfiguration;
 #[cfg(platform = "nitro")]
 use api_model::enclave::EnclaveManifest;
 use api_model::enclave::{FileSystemConfig, UserConfig};

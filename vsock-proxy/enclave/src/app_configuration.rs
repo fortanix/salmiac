@@ -6,7 +6,7 @@
 use crate::certificate::{read_root_certificates, CertificateResult};
 use crate::enclave::write_to_file;
 use crate::utils::net::{get_em_client, get_hyper_tls_connector, get_sdkms_client};
-use api_model::converter::CcmConfiguration;
+use api_model::converter_options::CcmConfiguration;
 use em_client::models::{
     ApplicationConfigContents, ApplicationConfigExtra, ApplicationConfigSdkmsCredentials,
     RuntimeAppConfig,

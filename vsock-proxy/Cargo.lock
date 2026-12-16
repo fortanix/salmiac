@@ -108,6 +108,7 @@ dependencies = [
  "salmiac-build-support",
  "serde",
  "serde_json 1.0.2",
+ "url 2.3.1",
 ]
 
 [[package]]
