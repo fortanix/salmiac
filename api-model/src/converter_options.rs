@@ -18,10 +18,11 @@ pub struct CcmConfiguration {
 impl Default for CcmConfiguration {
     fn default() -> Self {
         CcmConfiguration {
-            ccm_url: "ccm.fortanix.com:443".to_string(),
+            ccm_url: "https://api.armor.fortanix.com:443".to_string(),
         }
     }
 }
+
 #[cfg(feature = "serde")]
 fn validate_and_fix_ccm_url(ccm_url: &str) -> Result<String, String> {
     let prefixed_url = if ccm_url.contains("://") {
