@@ -5,6 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 pub mod converter;
+pub mod converter_options;
 pub mod enclave;
 #[cfg(platform = "nitro")]
 pub mod nitro;

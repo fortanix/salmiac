@@ -21,7 +21,7 @@ use std::sync::mpsc::{self, Sender};
 use std::{env, fmt};
 
 use api_model::converter::{AuthConfig, ConversionRequest, ConverterOptions};
-use api_model::enclave::{CcmBackendUrl, UserConfig, UserProgramConfig};
+use api_model::enclave::{UserConfig, UserProgramConfig};
 use api_model::HexString;
 use async_process::{Command, Stdio};
 use docker_image_reference::Reference as DockerReference;
@@ -340,15 +340,6 @@ fn validate_request(request: &ConversionRequest) -> Result<()> {
             message: "CA certificates are not supported on this platform".to_string(),
             kind: ConverterErrorKind::BadCertConfig,
         });
-    }
-
-    if let Some(c) = &request.converter_options.ccm_configuration {
-        if CcmBackendUrl::new(c.ccm_url.as_str()).is_err() {
-            return Err(ConverterError {
-                message: "CcmConfiguration:ccm_url should be in <host>:<port> format".to_string(),
-                kind: ConverterErrorKind::BadCcmConfiguration,
-            });
-        }
     }
 
     if let Some(d) = &request.converter_options.dsm_configuration {
@@ -673,14 +664,13 @@ pub(crate) async fn run_subprocess<S: AsRef<OsStr> + Debug, A: AsRef<OsStr> + De
 
 #[cfg(test)]
 mod tests {
-    use std::env;
-
     use api_model::converter::{
-        CaCertificateConfig, CcmConfiguration, CertIssuer, CertificateConfig, ConversionRequest,
+        CaCertificateConfig, CertIssuer, CertificateConfig, ConversionRequest,
         ConversionRequestImageInfo, ConverterOptions, DsmConfiguration, KeyType,
     };
     use lazy_static::lazy_static;
     use serde_json::Value;
+    use std::env;
 
     use crate::{preserve_images_list, validate_request, ConverterErrorKind, ImageKind};
 
@@ -954,32 +944,9 @@ mod tests {
 
     #[test]
     fn validate_converter_request_ccm_configuration() -> () {
-        let mut request = SAMPLE_REQUEST.clone();
+        let request = SAMPLE_REQUEST.clone();
 
         // Test 1 - Default config i.e. No ccm config set
-        assert!(validate_request(&request).is_ok());
-
-        // Test 2 - Invalid CCM configuration set
-        request.converter_options.ccm_configuration = Some(CcmConfiguration {
-            ccm_url: "InvalidUrl".to_string(),
-        });
-        let res = validate_request(&request);
-        assert!(res.is_err());
-
-        let converter_error = res.expect_err("");
-        assert_eq!(
-            converter_error.message,
-            "CcmConfiguration:ccm_url should be in <host>:<port> format"
-        );
-        assert_eq!(
-            converter_error.kind,
-            ConverterErrorKind::BadCcmConfiguration
-        );
-
-        // Test 3 - Valid CCM configuration set
-        request.converter_options.ccm_configuration = Some(CcmConfiguration {
-            ccm_url: "ccm.sample.fortanix.com:267".to_string(),
-        });
         assert!(validate_request(&request).is_ok());
     }
 

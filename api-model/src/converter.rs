@@ -9,6 +9,7 @@ use std::path::Path;
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 
+use crate::converter_options::CcmConfiguration;
 use crate::HexString;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -231,21 +232,6 @@ impl CertificateConfig {
             key_path: None,
             cert_path: None,
             chain_path: None,
-        }
-    }
-}
-
-/// Describes the information required to access CCM
-#[derive(Clone, Eq, PartialEq, Debug)]
-#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
-pub struct CcmConfiguration {
-    pub ccm_url: String,
-}
-
-impl Default for CcmConfiguration {
-    fn default() -> Self {
-        CcmConfiguration {
-            ccm_url: "ccm.fortanix.com:443".to_string(),
         }
     }
 }

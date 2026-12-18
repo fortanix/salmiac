@@ -22,7 +22,7 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["ring",
 sysinfo = "0.29.8"
 thiserror = "1.0.69"
 tokio = { version = "1.35", features = ["full"] } 
-url = "2.3"
+url = "2.5.9"
 uuid = "1"
 
 [dev-dependencies]
