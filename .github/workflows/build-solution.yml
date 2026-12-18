@@ -11,8 +11,6 @@ on:
     branches: ["master", "development"]
   pull_request:
     branches: ["master", "development"]
-    paths:
-      - ".github/workflows/build-solution.yml"
   merge_group:
     types: [checks_requested]
     branches: ["master"]
