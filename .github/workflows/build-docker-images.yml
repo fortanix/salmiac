@@ -2,17 +2,19 @@ name: Build Docker Images
 
 on:
   push:
-    branches: ["master"]
+    branches: ["master", "development"]
     paths:
       - "docker/**"
+      - ".github/workflows/build-docker-images.yml"
   pull_request:
-    branches: ["master"]
+    branches: ["master", "development"]
     types:
       - closed
       - opened
       - synchronize
     paths:
       - "docker/**"
+      - ".github/workflows/build-docker-images.yml"
 
 jobs:
   build-docker-images:
@@ -20,7 +22,7 @@ jobs:
     if: github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize')
     steps:
       - name: Pull main repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
         with:
           repository: fortanix/salmiac
 

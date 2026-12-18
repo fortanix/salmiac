@@ -7,10 +7,15 @@ on:
         required: true
       OVERLAYFS_UNIT_TEST_API_KEY:
         required: true
-  push:
-    branches: ["master"]
-  pull_request:
-    branches: ["master"]
+  push: &push_trigger
+    branches: ["master", "development"]
+    ignore-paths:
+    - "**/*.md"
+    - "docker/**"
+    - ".github/worflows/build-docker-images.yml"
+    - "make/**"
+    - "test/**"
+  pull_request: *push_trigger
   merge_group:
     types: [checks_requested]
     branches: ["master"]
@@ -24,7 +29,7 @@ jobs:
 
     steps:
       - name: Pull main repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
         with:
           repository: fortanix/salmiac
 
