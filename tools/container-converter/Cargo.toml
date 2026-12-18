@@ -32,7 +32,7 @@ tdx-measure = { git = "https://github.com/fortanix/tdx-measure.git" }
 tempfile = "3.2.0"
 tokio = { version = "1.0.1", features = ["macros", "rt"] }
 toml = "0.5.8"
-url = "2.2.2"
+url = "2.5.9"
 
 [build-dependencies]
 salmiac-build-support = { path = "../../build-support" }
