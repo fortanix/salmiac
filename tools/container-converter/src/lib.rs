@@ -159,10 +159,10 @@ pub async fn run(args: PlatformConversionRequest) -> Result<PlatformConversionRe
 }
 
 async fn run0(
-    mut conversion_request: PlatformConversionRequest,
+    conversion_request: PlatformConversionRequest,
     images_to_clean_snd: Sender<ImageToClean>,
 ) -> Result<PlatformConversionResponse> {
-    validate_request(&mut conversion_request.request)?;
+    validate_request(&conversion_request.request)?;
 
     let mut parent_image = env::var("PARENT_IMAGE").ok();
     if let Some(s) = &parent_image {
@@ -301,7 +301,7 @@ async fn run0(
     create_response(&result.image, image_result)
 }
 
-fn validate_request(request: &mut ConversionRequest) -> Result<()> {
+fn validate_request(request: &ConversionRequest) -> Result<()> {
     if request.input_image.name == request.output_image.name {
         return Err(ConverterError {
             message: "Input and output images must be different".to_string(),
@@ -753,7 +753,7 @@ mod tests {
 
     #[test]
     fn validate_converter_request_same_input_output_image_name() -> () {
-        let mut request = ConversionRequest {
+        let request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "sample-image".to_string(),
                 auth_config: None,
@@ -779,7 +779,7 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -791,7 +791,7 @@ mod tests {
 
     #[test]
     fn validate_converter_request_correct_key_param() -> () {
-        let mut request = ConversionRequest {
+        let request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "input-image".to_string(),
                 auth_config: None,
@@ -826,13 +826,13 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_ok());
     }
 
     #[test]
     fn validate_converter_request_incorrect_key_param() -> () {
-        let mut request = ConversionRequest {
+        let request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "input-image".to_string(),
                 auth_config: None,
@@ -867,7 +867,7 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -879,7 +879,7 @@ mod tests {
 
     #[test]
     fn validate_converter_request_unsupported_chain_path() -> () {
-        let mut request = ConversionRequest {
+        let request = ConversionRequest {
             input_image: ConversionRequestImageInfo {
                 name: "input-image".to_string(),
                 auth_config: None,
@@ -914,7 +914,7 @@ mod tests {
                 dsm_configuration: None,
             },
         };
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -932,7 +932,7 @@ mod tests {
             ca_cert: None,
             system: None,
         }];
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -944,10 +944,10 @@ mod tests {
 
     #[test]
     fn validate_converter_request_ccm_configuration() -> () {
-        let mut request = SAMPLE_REQUEST.clone();
+        let request = SAMPLE_REQUEST.clone();
 
         // Test 1 - Default config i.e. No ccm config set
-        assert!(validate_request(&mut request).is_ok());
+        assert!(validate_request(&request).is_ok());
     }
 
     #[test]
@@ -955,13 +955,13 @@ mod tests {
         let mut request = SAMPLE_REQUEST.clone();
 
         // Test 1 - Default config i.e. No dsm config set
-        assert!(validate_request(&mut request).is_ok());
+        assert!(validate_request(&request).is_ok());
 
         // Test 2 - Invalid DSM configuration set
         request.converter_options.dsm_configuration = Some(DsmConfiguration {
             dsm_url: "InvalidUrl".to_string(),
         });
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -978,7 +978,7 @@ mod tests {
         request.converter_options.dsm_configuration = Some(DsmConfiguration {
             dsm_url: "https://someregion.smartkey.io".to_string(),
         });
-        assert!(validate_request(&mut request).is_ok());
+        assert!(validate_request(&request).is_ok());
     }
 
     #[test]
@@ -987,7 +987,7 @@ mod tests {
 
         // Test 1 - allow_cmdline_args is set to Some
         request.converter_options.allow_cmdline_args = Some(true);
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -999,11 +999,11 @@ mod tests {
 
         // Test 2 - allow_cmdline_args is set to None
         request.converter_options.allow_cmdline_args = None;
-        assert!(validate_request(&mut request).is_ok());
+        assert!(validate_request(&request).is_ok());
 
         // Test 3 - allow_docker_pull_failure is set to false
         request.converter_options.allow_docker_pull_failure = Some(false);
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1015,7 +1015,7 @@ mod tests {
 
         // Test 4 - allow_docker_pull_failure is set to true
         request.converter_options.allow_docker_pull_failure = Some(true);
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1028,7 +1028,7 @@ mod tests {
         // Test 5 - app is set to Some
         request.converter_options.allow_docker_pull_failure = None;
         request.converter_options.app = Some(Value::from("some-app"));
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1041,7 +1041,7 @@ mod tests {
         // Test 6 - java_mode is set to Some
         request.converter_options.app = None;
         request.converter_options.java_mode = Some("oracle-jvm".to_string());
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");
@@ -1061,14 +1061,14 @@ mod tests {
             request
                 .converter_options
                 .enable_overlay_filesystem_persistence = enable_ovelay_fsp;
-            assert!(validate_request(&mut request).is_ok());
+            assert!(validate_request(&request).is_ok());
         }
 
         // Test 2 - enable_overlay_filesystem_persistence as true
         request
             .converter_options
             .enable_overlay_filesystem_persistence = Some(true);
-        let res = validate_request(&mut request);
+        let res = validate_request(&request);
         assert!(res.is_err());
 
         let converter_error = res.expect_err("");

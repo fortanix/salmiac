@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 
 /// Describes the information required to access CCM
 #[derive(Clone, Eq, PartialEq, Debug)]
-#[cfg_attr(feature = "serde", derive(Serialize))]
+#[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(remote = "Self"))]
 pub struct CcmConfiguration {
     pub ccm_url: String,
 }
@@ -50,17 +51,20 @@ impl<'de> Deserialize<'de> for CcmConfiguration {
     where
         D: serde::Deserializer<'de>,
     {
-        #[derive(Deserialize)]
-        struct Helper {
-            ccm_url: String,
-        }
-
-        let mut config = Helper::deserialize(deserializer)?;
+        let mut config = Self::deserialize(deserializer)?;
         config.ccm_url =
             validate_and_fix_ccm_url(&config.ccm_url).map_err(serde::de::Error::custom)?;
-        Ok(Self {
-            ccm_url: config.ccm_url,
-        })
+        Ok(config)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl Serialize for CcmConfiguration {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        CcmConfiguration::serialize(self, serializer)
     }
 }
 
