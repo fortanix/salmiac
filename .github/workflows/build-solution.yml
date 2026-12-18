@@ -7,10 +7,15 @@ on:
         required: true
       OVERLAYFS_UNIT_TEST_API_KEY:
         required: true
-  push:
+  push: &push_trigger
     branches: ["master", "development"]
-  pull_request:
-    branches: ["master", "development"]
+    ignore-paths:
+    - "**/*.md"
+    - "docker/**"
+    - ".github/worflows/build-docker-images.yml"
+    - "make/**"
+    - "test/**"
+  pull_request: *push_trigger
   merge_group:
     types: [checks_requested]
     branches: ["master"]
